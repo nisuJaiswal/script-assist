@@ -1,4 +1,4 @@
-import { expect, Locator, Page } from '@playwright/test';
+import { expect, Locator, Page } from "@playwright/test";
 
 export class CheckoutPage {
   readonly firstName: Locator;
@@ -13,19 +13,25 @@ export class CheckoutPage {
   readonly completeHeader: Locator;
 
   constructor(private readonly page: Page) {
-    this.firstName = page.getByPlaceholder('First Name');
-    this.lastName = page.getByPlaceholder('Last Name');
-    this.postalCode = page.getByPlaceholder('Zip/Postal Code');
-    this.continueButton = page.getByRole('button', { name: 'Continue' });
+    this.firstName = page.getByPlaceholder("First Name");
+    this.lastName = page.getByPlaceholder("Last Name");
+    this.postalCode = page.getByPlaceholder("Zip/Postal Code");
+    this.continueButton = page.getByRole("button", { name: "Continue" });
     this.error = page.locator('[data-test="error"]');
     this.itemTotal = page.locator('[data-test="subtotal-label"]');
     this.tax = page.locator('[data-test="tax-label"]');
     this.total = page.locator('[data-test="total-label"]');
-    this.finishButton = page.getByRole('button', { name: 'Finish' });
-    this.completeHeader = page.getByText('Thank you for your order!', { exact: true });
+    this.finishButton = page.getByRole("button", { name: "Finish" });
+    this.completeHeader = page.getByText("Thank you for your order!", {
+      exact: true,
+    });
   }
 
-  async enterInformation(firstName: string, lastName: string, postalCode: string): Promise<void> {
+  async enterInformation(
+    firstName: string,
+    lastName: string,
+    postalCode: string,
+  ): Promise<void> {
     await this.firstName.fill(firstName);
     await this.lastName.fill(lastName);
     await this.postalCode.fill(postalCode);
@@ -40,11 +46,32 @@ export class CheckoutPage {
   }
 
   async expectTotals(expectedItemTotal: number): Promise<void> {
-    await expect(this.itemTotal).toHaveText(`Item total: $${expectedItemTotal.toFixed(2)}`);
+    await expect(this.itemTotal).toHaveText(
+      `Item total: $${expectedItemTotal.toFixed(2)}`,
+    );
     const tax = await this.tax.textContent();
-    const taxAmount = Number(tax?.replace('Tax: $', '') ?? '0');
+    const taxAmount = Number(tax?.replace("Tax: $", "") ?? "0");
     const expectedTotal = Number((expectedItemTotal + taxAmount).toFixed(2));
     await expect(this.total).toHaveText(`Total: $${expectedTotal.toFixed(2)}`);
+  }
+
+  async expectValidTotals(): Promise<void> {
+    await expect(this.itemTotal).toContainText("Item total: $");
+    await expect(this.tax).toContainText("Tax: $");
+    await expect(this.total).toContainText("Total: $");
+
+    const itemText = await this.itemTotal.textContent();
+    const taxText = await this.tax.textContent();
+    const totalText = await this.total.textContent();
+
+    const itemTotal = Number(itemText?.replace("Item total: $", ""));
+    const tax = Number(taxText?.replace("Tax: $", ""));
+    const orderTotal = Number(totalText?.replace("Total: $", ""));
+
+    expect(Number.isFinite(itemTotal)).toBe(true);
+    expect(Number.isFinite(tax)).toBe(true);
+    expect(Number.isFinite(orderTotal)).toBe(true);
+    expect(Number((itemTotal + tax).toFixed(2))).toBe(orderTotal);
   }
 
   async finish(): Promise<void> {

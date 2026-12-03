@@ -1,17 +1,37 @@
 # QA Automation Engineer – Take-Home Assignment
 
-Playwright + TypeScript framework covering UI tests (SauceDemo), API tests (Restful-Booker), debugging of unreliable legacy tests, and exploratory testing findings.
+## Task 1 implementation status
 
-> **Note:** Items marked `TODO` must be filled in with your own results (test run output, screenshots, bug details) before submitting. Delete this note when done.
+This repository implements Task 1 (SauceDemo UI automation).
+
+### Setup
+
+```powershell
+npm ci
+npx playwright install chromium
+```
+
+### Commands
+
+```powershell
+npm run typecheck
+npm run test:ui
+npm run test:smoke
+npm run test:regression
+npm run test:task1
+npm run report
+```
+
+The standard-user setup creates `.auth/standard.json` once and reuses it for inventory and checkout tests. Login tests deliberately run without storage state. Tests use Page Objects, reusable fixtures, reliable locators, and web-first assertions. The framework does not use fixed waits or shared cart state.
 
 ---
 
 ## 1. Applications under test
 
-| Target | URL |
-|---|---|
-| UI | https://www.saucedemo.com |
-| API | https://restful-booker.herokuapp.com ([docs](https://restful-booker.herokuapp.com/apidoc/index.html)) |
+| Target | URL                                                                                                   |
+| ------ | ----------------------------------------------------------------------------------------------------- |
+| UI     | https://www.saucedemo.com                                                                             |
+| API    | https://restful-booker.herokuapp.com ([docs](https://restful-booker.herokuapp.com/apidoc/index.html)) |
 
 Both are public demo systems. The suite does **not** load-test them: workers are capped and no stress scenarios are included.
 
@@ -42,18 +62,18 @@ cp .env.example .env
 
 ## 3. Running the tests
 
-| Purpose | Command |
-|---|---|
-| Everything | `npx playwright test` |
-| Smoke subset | `npx playwright test --grep @smoke` |
-| Regression subset | `npx playwright test --grep @regression` |
-| UI only | `npx playwright test --project=ui` |
-| API only | `npx playwright test --project=api` |
-| Legacy (fixed) tests | `npx playwright test tests/legacy` |
-| Flakiness check | `npx playwright test tests/legacy --repeat-each=10 --workers=4` |
-| Headed / debug | `npx playwright test --headed` / `npx playwright test --debug` |
-| HTML report | `npx playwright show-report` |
-| Lint | `npm run lint` |
+| Purpose              | Command                                                         |
+| -------------------- | --------------------------------------------------------------- |
+| Everything           | `npx playwright test`                                           |
+| Smoke subset         | `npx playwright test --grep @smoke`                             |
+| Regression subset    | `npx playwright test --grep @regression`                        |
+| UI only              | `npx playwright test --project=ui`                              |
+| API only             | `npx playwright test --project=api`                             |
+| Legacy (fixed) tests | `npx playwright test tests/legacy`                              |
+| Flakiness check      | `npx playwright test tests/legacy --repeat-each=10 --workers=4` |
+| Headed / debug       | `npx playwright test --headed` / `npx playwright test --debug`  |
+| HTML report          | `npx playwright show-report`                                    |
+| Lint                 | `npm run lint`                                                  |
 
 ---
 
@@ -99,67 +119,69 @@ The four original tests are preserved in `tests/legacy/legacy.original.spec.ts.t
 
 ### 6.1 Diagnosis
 
-| Test | What is wrong |
-|---|---|
-| **login works** | `page.fill(...)` calls are not awaited, so the click can run before the fields are filled (race, worse on slow connections). It then relies on a fixed `waitForTimeout(3000)` and a one-off `isVisible()` snapshot, which is either too slow or too short and never retries. |
-| **add item to cart** | It depends on the module-level `cartCount`, which is mutated by tests and so breaks under a different order, parallel workers or retries (the badge is "1" for a fresh browser context but the expected value may be 2+). It also uses a brittle positional XPath and reads `textContent()` once, with no retry. |
-| **cart has two items** | It never opens the cart page, so `.cart_item` is always absent, and `toBeGreaterThanOrEqual(0)` is true for any count, so it can never fail. It also writes to the shared `cartCount`, which is never used here. |
-| **sort by price low to high** | It only asserts `prices.length > 0`, which passes whether or not sorting works. The test never checks order. |
+| Test                          | What is wrong                                                                                                                                                                                                                                                                                                    |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **login works**               | `page.fill(...)` calls are not awaited, so the click can run before the fields are filled (race, worse on slow connections). It then relies on a fixed `waitForTimeout(3000)` and a one-off `isVisible()` snapshot, which is either too slow or too short and never retries.                                     |
+| **add item to cart**          | It depends on the module-level `cartCount`, which is mutated by tests and so breaks under a different order, parallel workers or retries (the badge is "1" for a fresh browser context but the expected value may be 2+). It also uses a brittle positional XPath and reads `textContent()` once, with no retry. |
+| **cart has two items**        | It never opens the cart page, so `.cart_item` is always absent, and `toBeGreaterThanOrEqual(0)` is true for any count, so it can never fail. It also writes to the shared `cartCount`, which is never used here.                                                                                                 |
+| **sort by price low to high** | It only asserts `prices.length > 0`, which passes whether or not sorting works. The test never checks order.                                                                                                                                                                                                     |
 
 ### 6.2 Corrected versions
 
 ```ts
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page } from "@playwright/test";
 
 async function login(page: Page, user: string) {
-  await page.goto('/');
-  await page.getByTestId('username').fill(user);
-  await page.getByTestId('password').fill('secret_sauce');
-  await page.getByTestId('login-button').click();
+  await page.goto("/");
+  await page.getByTestId("username").fill(user);
+  await page.getByTestId("password").fill("secret_sauce");
+  await page.getByTestId("login-button").click();
 }
 
-test.describe('legacy suite (fixed)', () => {
-  test('login works', async ({ page }) => {
-    await login(page, 'standard_user');
+test.describe("legacy suite (fixed)", () => {
+  test("login works", async ({ page }) => {
+    await login(page, "standard_user");
     await expect(page).toHaveURL(/inventory\.html/);
-    await expect(page.getByTestId('title')).toHaveText('Products');
+    await expect(page.getByTestId("title")).toHaveText("Products");
   });
 
-  test('add item to cart', async ({ page }) => {
-    await login(page, 'standard_user');
-    await page.getByTestId('add-to-cart-sauce-labs-backpack').click();
-    await expect(page.getByTestId('shopping-cart-badge')).toHaveText('1');
+  test("add item to cart", async ({ page }) => {
+    await login(page, "standard_user");
+    await page.getByTestId("add-to-cart-sauce-labs-backpack").click();
+    await expect(page.getByTestId("shopping-cart-badge")).toHaveText("1");
   });
 
-  test('cart has two items', async ({ page }) => {
-    await login(page, 'performance_glitch_user'); // slow user: web-first assertions absorb the delay
+  test("cart has two items", async ({ page }) => {
+    await login(page, "performance_glitch_user"); // slow user: web-first assertions absorb the delay
     await expect(page).toHaveURL(/inventory\.html/);
-    await page.getByTestId('add-to-cart-sauce-labs-backpack').click();
-    await page.getByTestId('add-to-cart-sauce-labs-bike-light').click();
-    await page.getByTestId('shopping-cart-link').click();
+    await page.getByTestId("add-to-cart-sauce-labs-backpack").click();
+    await page.getByTestId("add-to-cart-sauce-labs-bike-light").click();
+    await page.getByTestId("shopping-cart-link").click();
 
-    await expect(page.getByTestId('inventory-item')).toHaveCount(2);
-    await expect(page.getByTestId('inventory-item-name')).toHaveText([
-      'Sauce Labs Backpack',
-      'Sauce Labs Bike Light',
+    await expect(page.getByTestId("inventory-item")).toHaveCount(2);
+    await expect(page.getByTestId("inventory-item-name")).toHaveText([
+      "Sauce Labs Backpack",
+      "Sauce Labs Bike Light",
     ]);
   });
 
-  test('sort by price low to high', async ({ page }) => {
-    await login(page, 'standard_user');
-    await page.getByTestId('product-sort-container').selectOption('lohi');
+  test("sort by price low to high", async ({ page }) => {
+    await login(page, "standard_user");
+    await page.getByTestId("product-sort-container").selectOption("lohi");
 
-    const prices = page.getByTestId('inventory-item-price');
-    await expect(prices.first()).toHaveText('$7.99'); // lowest price on the demo catalogue
+    const prices = page.getByTestId("inventory-item-price");
+    await expect(prices.first()).toHaveText("$7.99"); // lowest price on the demo catalogue
 
-    const values = (await prices.allTextContents()).map((p) => Number(p.replace('$', '')));
+    const values = (await prices.allTextContents()).map((p) =>
+      Number(p.replace("$", "")),
+    );
     expect(values.length).toBeGreaterThan(1);
     expect(values).toEqual([...values].sort((a, b) => a - b));
   });
 });
 ```
 
-*(Adjust selectors/values to match your final page objects if you refactored these tests to use them.)*
+_(Adjust selectors/values to match your final page objects if you refactored these tests to use them.)_
 
 ### 6.3 Result of the repeat run
 
@@ -230,13 +252,13 @@ The most important confirmed finding is automated in `tests/exploratory/` using 
 
 **Observed behaviours worth examining (bonus)**
 
-> **TODO:** Confirm each of these against the live API and keep only what you can back up with evidence (request, response status and body). Several unusual responses may be intentional or merely undocumented; classify them as *defect*, *questionable* or *by design*, and do not assume.
+> **TODO:** Confirm each of these against the live API and keep only what you can back up with evidence (request, response status and body). Several unusual responses may be intentional or merely undocumented; classify them as _defect_, _questionable_ or _by design_, and do not assume.
 
-| Observation | Request / Response evidence | Assessment |
-|---|---|---|
-| TODO (e.g. `POST /auth` with bad credentials returns HTTP 200 with a `reason` field rather than 401) | TODO | TODO |
-| TODO (e.g. status code returned by `DELETE` on success) | TODO | TODO |
-| TODO (e.g. status code returned for update/delete of a non-existent ID, or for an invalid payload) | TODO | TODO |
+| Observation                                                                                          | Request / Response evidence | Assessment |
+| ---------------------------------------------------------------------------------------------------- | --------------------------- | ---------- |
+| TODO (e.g. `POST /auth` with bad credentials returns HTTP 200 with a `reason` field rather than 401) | TODO                        | TODO       |
+| TODO (e.g. status code returned by `DELETE` on success)                                              | TODO                        | TODO       |
+| TODO (e.g. status code returned for update/delete of a non-existent ID, or for an invalid payload)   | TODO                        | TODO       |
 
 ---
 
