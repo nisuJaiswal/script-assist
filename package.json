@@ -8,6 +8,10 @@
     "test:smoke": "playwright test --project=authenticated --project=login --grep @smoke",
     "test:regression": "playwright test --project=authenticated --project=login --grep @regression",
     "test:task1": "playwright test tests/ui",
+    "test:api": "playwright test --project=api",
+    "test:api:smoke": "playwright test --project=api --grep @smoke",
+    "test:api:regression": "playwright test --project=api --grep @regression",
+    "test:task2": "playwright test tests/api",
     "typecheck": "tsc --noEmit",
     "report": "playwright show-report"
   },

@@ -68,7 +68,9 @@ cp .env.example .env
 | Smoke subset         | `npx playwright test --grep @smoke`                             |
 | Regression subset    | `npx playwright test --grep @regression`                        |
 | UI only              | `npx playwright test --project=ui`                              |
-| API only             | `npx playwright test --project=api`                             |
+| API only             | `npm run test:api` or `npm run test:task2`                      |
+| API smoke            | `npm run test:api:smoke`                                        |
+| API regression       | `npm run test:api:regression`                                   |
 | Legacy (fixed) tests | `npx playwright test tests/legacy`                              |
 | Flakiness check      | `npx playwright test tests/legacy --repeat-each=10 --workers=4` |
 | Headed / debug       | `npx playwright test --headed` / `npx playwright test --debug`  |
@@ -250,15 +252,24 @@ The most important confirmed finding is automated in `tests/exploratory/` using 
 - `DELETE /booking/:id` – delete, then verify `GET` returns 404
 - Negatives – malformed/missing-field payloads, non-existent ID, missing or invalid token
 
+**Verified run**
+
+```powershell
+npm run test:task2
+```
+
+Result: **5 passed** on 2026-12-03.
+
 **Observed behaviours worth examining (bonus)**
 
-> **TODO:** Confirm each of these against the live API and keep only what you can back up with evidence (request, response status and body). Several unusual responses may be intentional or merely undocumented; classify them as _defect_, _questionable_ or _by design_, and do not assume.
+These observations come from live Playwright assertions. They are classified conservatively rather than presumed to be defects.
 
-| Observation                                                                                          | Request / Response evidence | Assessment |
-| ---------------------------------------------------------------------------------------------------- | --------------------------- | ---------- |
-| TODO (e.g. `POST /auth` with bad credentials returns HTTP 200 with a `reason` field rather than 401) | TODO                        | TODO       |
-| TODO (e.g. status code returned by `DELETE` on success)                                              | TODO                        | TODO       |
-| TODO (e.g. status code returned for update/delete of a non-existent ID, or for an invalid payload)   | TODO                        | TODO       |
+| Observation                                                            | Request / Response evidence                                                                  | Assessment                                                                                        |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Invalid authentication returns HTTP 200 instead of 401/403             | `POST /auth` with `admin` / wrong password returned `200` and `{"reason":"Bad credentials"}` | API contract/documentation ambiguity; likely by current API design, not an infrastructure defect. |
+| Successful delete is accepted with 200 or 201                          | The suite verifies deletion, then verifies `GET` returns `404`                               | The API commonly returns 201 for delete, so tests allow 200/201 rather than assuming 200 only.    |
+| Missing booking is reported as 404                                     | `GET /booking/2147483647` returned `404`                                                     | Normal REST behavior.                                                                             |
+| Missing or invalid authentication was tested on PUT, PATCH, and DELETE | Requests with an empty token were checked for 401 or 403 responses                           | Authentication enforcement works for these operations.                                            |
 
 ---
 

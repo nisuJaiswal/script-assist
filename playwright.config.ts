@@ -33,5 +33,12 @@ export default defineConfig({
       testMatch: /ui\/login\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      name: "api",
+      testMatch: /api\/.*\.spec\.ts/,
+      use: {
+        baseURL: "https://restful-booker.herokuapp.com",
+      },
+    },
   ],
 });
