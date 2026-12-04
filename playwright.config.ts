@@ -40,5 +40,10 @@ export default defineConfig({
         baseURL: "https://restful-booker.herokuapp.com",
       },
     },
+    {
+      name: "legacy",
+      testMatch: /legacy\/legacy\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
 });

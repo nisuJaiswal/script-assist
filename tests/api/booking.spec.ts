@@ -22,10 +22,11 @@ async function createBooking(
 }
 
 test.describe("Restful-Booker booking API", () => {
-  test("creates and retrieves a booking @smoke", async ({ request }) => {
+  test.only("creates and retrieves a booking @smoke", async ({ request }) => {
     const client = new BookingClient(request);
+    console.log("Client: ", client);
     const created = await createBooking(client);
-
+    console.log("Created booking: ", created);
     try {
       const response = await client.get(created.id);
       expect(response.status()).toBe(200);

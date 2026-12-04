@@ -12,6 +12,8 @@
     "test:api:smoke": "playwright test --project=api --grep @smoke",
     "test:api:regression": "playwright test --project=api --grep @regression",
     "test:task2": "playwright test tests/api",
+    "test:task3": "playwright test tests/legacy --repeat-each=10 --workers=4",
+    "test:legacy": "playwright test --project=legacy",
     "typecheck": "tsc --noEmit",
     "report": "playwright show-report"
   },
