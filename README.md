@@ -82,6 +82,7 @@ Covered scenarios:
 - Cart contents after page reload
 - Checkout form validation
 - Item total, tax, and order total verification
+  - The cart item prices are summed independently, tax is verified as 8% of the subtotal rounded to cents, and the order total is verified as subtotal plus tax
 
 The UI suite uses the Page Object Model and Playwright fixtures. `auth.setup.ts` logs in once as `standard_user` and stores browser state in `.auth/standard.json`. Inventory and checkout tests reuse this state; login tests run in a clean browser context.
 

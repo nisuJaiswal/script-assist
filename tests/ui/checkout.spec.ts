@@ -41,10 +41,13 @@ test.describe("Checkout", () => {
       "Sauce Labs Bike Light",
     ]);
 
+    const itemPrices = await cartPage.numericPrices();
+    const expectedItemTotal = itemPrices.reduce((sum, price) => sum + price, 0);
+
     await cartPage.checkout();
     await checkoutPage.enterInformation("Test", "User", "12345");
     await checkoutPage.continue();
-    await checkoutPage.expectValidTotals();
+    await checkoutPage.expectValidTotals(expectedItemTotal);
     await checkoutPage.finish();
   });
 });

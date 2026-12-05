@@ -55,7 +55,7 @@ export class CheckoutPage {
     await expect(this.total).toHaveText(`Total: $${expectedTotal.toFixed(2)}`);
   }
 
-  async expectValidTotals(): Promise<void> {
+  async expectValidTotals(expectedItemTotal: number): Promise<void> {
     await expect(this.itemTotal).toContainText("Item total: $");
     await expect(this.tax).toContainText("Tax: $");
     await expect(this.total).toContainText("Total: $");
@@ -71,7 +71,14 @@ export class CheckoutPage {
     expect(Number.isFinite(itemTotal)).toBe(true);
     expect(Number.isFinite(tax)).toBe(true);
     expect(Number.isFinite(orderTotal)).toBe(true);
-    expect(Number((itemTotal + tax).toFixed(2))).toBe(orderTotal);
+
+    const roundedItemTotal = Number(expectedItemTotal.toFixed(2));
+    const expectedTax = Number((roundedItemTotal * 0.08).toFixed(2));
+    const expectedOrderTotal = Number((roundedItemTotal + expectedTax).toFixed(2));
+
+    expect(itemTotal).toBe(roundedItemTotal);
+    expect(tax).toBe(expectedTax);
+    expect(orderTotal).toBe(expectedOrderTotal);
   }
 
   async finish(): Promise<void> {

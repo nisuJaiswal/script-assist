@@ -4,6 +4,7 @@ export class CartPage {
   readonly title: Locator;
   readonly items: Locator;
   readonly itemNames: Locator;
+  readonly itemPrices: Locator;
   readonly checkoutButton: Locator;
   readonly continueShoppingButton: Locator;
 
@@ -11,6 +12,7 @@ export class CartPage {
     this.title = page.getByText('Your Cart', { exact: true });
     this.items = page.locator('[data-test="inventory-item"]');
     this.itemNames = page.locator('[data-test="inventory-item-name"]');
+    this.itemPrices = page.locator('[data-test="inventory-item-price"]');
     this.checkoutButton = page.getByRole('button', { name: 'Checkout' });
     this.continueShoppingButton = page.getByRole('button', { name: 'Continue Shopping' });
   }
@@ -21,6 +23,11 @@ export class CartPage {
 
   async names(): Promise<string[]> {
     return this.itemNames.allTextContents();
+  }
+
+  async numericPrices(): Promise<number[]> {
+    const values = await this.itemPrices.allTextContents();
+    return values.map((value) => Number(value.replace('$', '')));
   }
 
   async expectItemCount(count: number): Promise<void> {
