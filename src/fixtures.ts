@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
 import { LoginPage } from './pages/LoginPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { CartPage } from './pages/CartPage';
@@ -25,15 +25,5 @@ export const test = base.extend<{
     await use(new CheckoutPage(page));
   },
 });
-
-export async function loginAs(
-  page: Page,
-  loginPage: LoginPage,
-  username: string
-): Promise<InventoryPage> {
-  await loginPage.open();
-  await loginPage.login(username, TEST_PASSWORD);
-  return new InventoryPage(page);
-}
 
 export { expect };
