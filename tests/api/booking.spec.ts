@@ -22,11 +22,9 @@ async function createBooking(
 }
 
 test.describe("Restful-Booker booking API", () => {
-  test.only("creates and retrieves a booking @smoke", async ({ request }) => {
+  test("creates and retrieves a booking @smoke", async ({ request }) => {
     const client = new BookingClient(request);
-    console.log("Client: ", client);
     const created = await createBooking(client);
-    console.log("Created booking: ", created);
     try {
       const response = await client.get(created.id);
       expect(response.status()).toBe(200);
@@ -62,6 +60,10 @@ test.describe("Restful-Booker booking API", () => {
       expect(putResponse.status()).toBe(200);
       expect(await putResponse.json()).toEqual(putPayload);
 
+      const getAfterPut = await client.get(created.id);
+      expect(getAfterPut.status()).toBe(200);
+      expect(await getAfterPut.json()).toEqual(putPayload);
+
       const patchResponse = await client.patch(
         created.id,
         { firstname: "Patched", depositpaid: false },
@@ -73,6 +75,14 @@ test.describe("Restful-Booker booking API", () => {
       expect(patched.depositpaid).toBe(false);
       expect(patched.lastname).toBe(putPayload.lastname);
       expect(patched.bookingdates).toEqual(putPayload.bookingdates);
+
+      const getAfterPatch = await client.get(created.id);
+      expect(getAfterPatch.status()).toBe(200);
+      expect(await getAfterPatch.json()).toEqual({
+        ...putPayload,
+        firstname: "Patched",
+        depositpaid: false,
+      });
     } finally {
       await client.delete(created.id, token);
     }
@@ -86,7 +96,7 @@ test.describe("Restful-Booker booking API", () => {
     const token = await client.authenticate();
 
     const deleteResponse = await client.delete(created.id, token);
-    expect([200, 201]).toContain(deleteResponse.status());
+    expect([201]).toContain(deleteResponse.status());
 
     const getResponse = await client.get(created.id);
     expect(getResponse.status()).toBe(404);

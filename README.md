@@ -4,10 +4,10 @@ A Playwright and TypeScript automation framework for SauceDemo UI testing, Restf
 
 ## Applications under test
 
-| Application | URL |
-| --- | --- |
-| UI | https://www.saucedemo.com |
-| API | https://restful-booker.herokuapp.com ([API documentation](https://restful-booker.herokuapp.com/apidoc/index.html)) |
+| Application | URL                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------ |
+| UI          | https://www.saucedemo.com                                                                                          |
+| API         | https://restful-booker.herokuapp.com ([API documentation](https://restful-booker.herokuapp.com/apidoc/index.html)) |
 
 The public systems are shared demo environments, so tests create isolated data and avoid load testing.
 
@@ -32,15 +32,15 @@ npm run test:regression
 npm run report
 ```
 
-| Purpose | Command |
-| --- | --- |
-| Task 1 UI suite | `npm run test:task1` |
-| Task 2 API suite | `npm run test:task2` |
-| Task 3 legacy repeat run | `npm run test:task3` |
-| All UI smoke tests | `npm run test:smoke` |
-| All UI regression tests | `npm run test:regression` |
-| TypeScript validation | `npm run typecheck` |
-| HTML report | `npm run report` |
+| Purpose                  | Command                   |
+| ------------------------ | ------------------------- |
+| Task 1 UI suite          | `npm run test:task1`      |
+| Task 2 API suite         | `npm run test:task2`      |
+| Task 3 legacy repeat run | `npm run test:task3`      |
+| All UI smoke tests       | `npm run test:smoke`      |
+| All UI regression tests  | `npm run test:regression` |
+| TypeScript validation    | `npm run typecheck`       |
+| HTML report              | `npm run report`          |
 
 ## Project structure
 
@@ -107,8 +107,8 @@ Verified UI run: `npm run test:task1` passed 9 UI tests (plus the authentication
 - `POST /auth` – valid and invalid credentials
 - `POST /booking` – create and validate the response structure and fields
 - `GET /booking/:id` – retrieve and compare the created data
-- `PUT /booking/:id` – full update with authentication
-- `PATCH /booking/:id` – partial update with authentication
+- `PUT /booking/:id` – full update with authentication, followed by `GET` verification
+- `PATCH /booking/:id` – partial update with authentication, followed by `GET` verification
 - `DELETE /booking/:id` – delete and verify a subsequent `GET` returns 404
 - Negative scenarios – invalid credentials, missing authentication, malformed payloads, and missing IDs
 
