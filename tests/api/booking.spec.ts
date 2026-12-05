@@ -96,7 +96,7 @@ test.describe("Restful-Booker booking API", () => {
     const token = await client.authenticate();
 
     const deleteResponse = await client.delete(created.id, token);
-    expect([201]).toContain(deleteResponse.status());
+    expect(201).toBe(deleteResponse.status());
 
     const getResponse = await client.get(created.id);
     expect(getResponse.status()).toBe(404);
@@ -117,17 +117,17 @@ test.describe("Restful-Booker booking API", () => {
     const created = await createBooking(client);
     try {
       const putResponse = await client.update(created.id, created.payload, "");
-      expect([403, 401]).toContain(putResponse.status());
+      expect(403).toBe(putResponse.status()); // Should be 401 instead of 403
 
       const patchResponse = await client.patch(
         created.id,
         { firstname: "Unauthorized" },
         "",
       );
-      expect([403, 401]).toContain(patchResponse.status());
+      expect(403).toBe(patchResponse.status()); // Should be 401 instead of 403
 
       const deleteResponse = await client.delete(created.id, "");
-      expect([403, 401]).toContain(deleteResponse.status());
+      expect(403).toBe(deleteResponse.status()); // Should be 401 instead of 403
     } finally {
       const token = await client.authenticate();
       await client.delete(created.id, token);
@@ -146,9 +146,9 @@ test.describe("Restful-Booker booking API", () => {
       headers: { Cookie: `token=${await client.authenticate()}` },
       data: bookingPayload("Missing"),
     });
-    expect([404, 405]).toContain(missingPut.status());
+    expect(405).toBe(missingPut.status());
 
     const invalidCreate = await client.create({} as BookingPayload);
-    expect([400, 500, 422]).toContain(invalidCreate.status());
+    expect(400).toBe(invalidCreate.status());
   });
 });
