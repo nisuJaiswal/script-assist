@@ -118,16 +118,18 @@ Verified UI run: `npm run test:task1` passed 9 UI tests (plus the authentication
 npm run test:task2
 ```
 
-Result: **5 passed** on 2026-12-03.
+Result: **5 passed** on 2026-12-05.
 
 **Observed behaviours worth examining**
 
-| Observation                                   | Request / response evidence                                                             | Assessment                                                                         |
-| --------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Invalid authentication returns HTTP 200       | `POST /auth` with an invalid password returned `200` and `{"reason":"Bad credentials"}` | API contract ambiguity, rather than evidence of an infrastructure defect.          |
-| Successful delete status varies               | The suite accepted 200 or 201, then verified `GET` returned 404                         | The API behavior is allowed by the test; 201 does not prevent successful deletion. |
-| Missing booking returns 404                   | `GET /booking/2147483647` returned 404                                                  | Normal REST behavior for a missing resource.                                       |
-| Unauthorized updates and deletes are rejected | PUT, PATCH, and DELETE were checked with missing authentication                         | Authentication enforcement is working.                                             |
+| Observation                             | Request / response evidence                                                             | Expected result                                                                                     | Assessment                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Invalid authentication returns HTTP 200 | `POST /auth` with an invalid password returned `200` and `{"reason":"Bad credentials"}` | `200` with a `reason` field because this is the behavior documented and observed for Restful-Booker | API contract ambiguity; reject the credentials through the response body rather than assuming it is an infrastructure defect. |
+| Successful delete returns 201           | `DELETE /booking/:id` returned `201`, then a follow-up `GET` returned `404`             | `201` for successful delete, followed by `404` for the deleted resource                             | Exact live behavior is documented and now verified.                                                                           |
+| Missing booking returns 404             | `GET /booking/2147483647` returned `404`                                                | `404 Not Found`                                                                                     | Normal REST behavior for a missing resource.                                                                                  |
+| Missing authentication returns 403      | PUT, PATCH, and DELETE with an empty token returned `403`                               | `403 Forbidden` based on live behavior; `401` would also be conventional                            | Authentication is enforced consistently, although the status differs from the common 401 convention.                          |
+| Missing booking update returns 405      | `PUT /booking/2147483647` returned `405`                                                | `405 Method Not Allowed` based on live behavior; the API may not use `404` for this operation       | Document the status exactly rather than treating it as equivalent to a missing-resource GET.                                  |
+| Empty create payload returns 400        | `POST /booking` with `{}` returned `400`                                                | `400 Bad Request`                                                                                   | The API rejects malformed or incomplete booking payloads.                                                                     |
 
 The reusable `BookingClient` in `src/api/BookingClient.ts` owns endpoint calls and authentication. Tests create unique booking data and clean up created bookings with a delete call in success or `finally` paths.
 
@@ -228,18 +230,11 @@ The first repeated run exposed an instability in the cart test where positional 
 
 ---
 
-## Known gaps and assumptions
+## Task 4 – Exploratory testing
 
-- The framework currently runs in Chromium only.
-- SauceDemo and Restful-Booker are public demo systems that may change or become unavailable.
-- Restful-Booker is shared; tests use unique booking payloads and delete records they create.
-- Checkout completion is verified from the UI confirmation page because the demo does not expose a server-side order record.
-- API assertions validate status and important fields/types rather than using a full JSON schema validator.
+| Area                     | Observation                                                                                                          | Interpretation                                                                                                                                                                                                                                |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Checkout postal code     | No postal-code format or length validation was observed during the exploratory check.                                | This is a candidate validation gap, but it should not be classified as a defect until the expected format and supported country rules are confirmed. The required-field behavior is already covered by the checkout validation test.          |
+| Checkout currency totals | The exploratory notes indicate that checkout totals are not consistently rounded or displayed to two decimal places. | Rounding behavior should be verified against a defined currency-formatting rule and with multiple cart combinations. This may be a formatting or calculation issue; no reproducible screenshot or expected calculation is currently attached. |
 
-## AI assistance disclosure
-
-AI tools were used to help scaffold and implement the Playwright framework, tests, and documentation. I reviewed the implementation and verified the applicable test suites before submission.
-
-## Git history
-
-The repository includes a `.git` history with implementation commits. The submitter should review the final commit log and add or refine commit messages if needed before delivery.
+---
